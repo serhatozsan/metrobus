@@ -110,6 +110,21 @@ function findClosestPathIndex(lat, lon) {
     return idx;
 }
 
+// Helper: Clean string for file name (Turkish characters conversion & alphanumeric check)
+function cleanStringForFileName(str) {
+    const turkishChars = {
+        'ı': 'i', 'İ': 'I',
+        'ğ': 'g', 'Ğ': 'G',
+        'ü': 'u', 'Ü': 'U',
+        'ş': 's', 'Ş': 'S',
+        'ö': 'o', 'Ö': 'O',
+        'ç': 'c', 'Ç': 'C'
+    };
+    let cleaned = str.split('').map(char => turkishChars[char] || char).join('');
+    cleaned = cleaned.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_');
+    return cleaned.replace(/^_+|_+$/g, '');
+}
+
 // Document Ready Setup
 document.addEventListener("DOMContentLoaded", () => {
     resetTimeInputToNow();
@@ -834,12 +849,12 @@ function generateAndDownloadGPX() {
     const url = URL.createObjectURL(blob);
     
     // File name formatting
-    const startNameClean = activeStations[0].name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-    const endNameClean = activeStations[activeStations.length-1].name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const startNameClean = cleanStringForFileName(activeStations[0].name);
+    const endNameClean = cleanStringForFileName(activeStations[activeStations.length-1].name);
     
     const a = document.createElement('a');
     a.href = url;
-    a.download = `metrobus_${startNameClean}_to_${endNameClean}_sim.gpx`;
+    a.download = `34G_${startNameClean}_${endNameClean}.gpx`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
