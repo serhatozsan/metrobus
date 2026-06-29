@@ -804,6 +804,12 @@ function setupUIEventListeners() {
 function generateAndDownloadGPX() {
     if (simulatedPoints.length === 0) return;
     
+    // To ensure AVD (Android Virtual Device) simulator compatibility, 
+    // the GPX timestamps should start exactly at the current download time (now) 
+    // rather than a stale/past startDateTime, otherwise the AVD player may disable playback.
+    const downloadStartTime = new Date();
+    const timeDiffOffset = downloadStartTime.getTime() - startDateTime.getTime();
+    
     let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="IstanbulMetrobusGPXSimulator"
   xmlns="http://www.topografix.com/GPX/1/1"
@@ -812,7 +818,7 @@ function generateAndDownloadGPX() {
   <metadata>
     <name>Istanbul Metrobus Route Simulation</name>
     <desc>Simulated GPX track for Istanbul Metrobus line segment from ${activeStations[0].name} to ${activeStations[activeStations.length-1].name}</desc>
-    <time>${startDateTime.toISOString().split('.')[0]}Z</time>
+    <time>${downloadStartTime.toISOString().split('.')[0]}Z</time>
   </metadata>
   <trk>
     <name>Metrobüs - ${activeStations[0].name} ↔ ${activeStations[activeStations.length-1].name}</name>
@@ -820,8 +826,10 @@ function generateAndDownloadGPX() {
 `;
     
     simulatedPoints.forEach(pt => {
-        // Strip milliseconds to ensure AVD compatibility (.toISOString() outputs '2026-06-29T06:00:00.000Z')
-        const isoTime = pt.time.toISOString().split('.')[0] + 'Z';
+        // Shift time to be relative to the download start time
+        const adjustedTime = new Date(pt.time.getTime() + timeDiffOffset);
+        // Strip milliseconds to ensure AVD compatibility
+        const isoTime = adjustedTime.toISOString().split('.')[0] + 'Z';
         
         gpxContent += `      <trkpt lat="${pt.lat.toFixed(6)}" lon="${pt.lon.toFixed(6)}">
         <time>${isoTime}</time>
